@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oh Hell Scorekeeper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #f9d9e3;
+    --pink-deep: #f2bfd0;
+    --paper: #fdf0f4;
+    --green: #1f4d3a;
+    --green-soft: #2f6a50;
+    --rust: #b5451b;
+    --red: #e4172b;
+    --ink: #1b2b23;
+    --radius: 14px;
+    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--pink);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1, h2, h3 { font-family: var(--display); color: var(--green); margin: 0; line-height: 1.1; }
+  h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.01em; }
+  h1 .hell { color: var(--red); }
+  h2 { font-size: 1.5rem; font-weight: 600; }
+  h3 { font-size: 1.15rem; font-weight: 600; }
+  .sub { color: var(--rust); font-weight: 500; margin: 4px 0 18px; }
+
+  .panel {
+    background: var(--paper);
+    border: 2px solid var(--green);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .grow { flex: 1 1 auto; }
+
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 2px solid var(--green);
+    background: var(--paper); color: var(--green); padding: 8px 14px; font-weight: 700;
+  }
+  button:hover:not(:disabled) { background: var(--pink-deep); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .primary { background: var(--green); color: var(--paper); }
+  .primary:hover:not(:disabled) { background: var(--green-soft); }
+  .rust { background: var(--rust); border-color: var(--rust); color: #fff; }
+  .rust:hover:not(:disabled) { background: #964016; }
+  .quiet { border-color: transparent; background: transparent; text-decoration: underline; padding: 8px 6px; }
+
+  input[type=text], input[type=number], select {
+    font: inherit; padding: 9px 11px; border: 2px solid var(--green); border-radius: 10px;
+    background: #fff; color: var(--ink); min-width: 0;
+  }
+  input[type=text] { width: 100%; }
+  label { font-weight: 500; }
+
+  /* setup */
+  .player-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .player-row .deals { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .9rem; }
+  .player-row input[type=radio] { accent-color: var(--red); width: 18px; height: 18px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+  .opt input { margin-top: 4px; accent-color: var(--green); width: 18px; height: 18px; }
+  .opt small { display: block; color: #5b6b62; }
+
+  /* round header */
+  .round-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cards-big { font-family: var(--display); font-weight: 800; font-size: 2.2rem; color: var(--rust); line-height: 1; }
+  .cards-big span { font-size: 1rem; font-weight: 600; color: var(--green); }
+  .dealer-chip {
+    display: inline-block; background: var(--red); color: #fff; font-weight: 700;
+    border-radius: 999px; padding: 2px 10px; font-size: .85rem; margin-left: 6px; vertical-align: middle;
+  }
+  .next-dealer { color: #5b6b62; font-size: .9rem; }
+
+  /* bid / trick rows */
+  .pl { padding: 12px 0; border-top: 1px dashed var(--green-soft); }
+  .pl:first-of-type { border-top: 0; }
+  .pl-name { font-weight: 700; color: var(--green); margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    min-width: 44px; height: 44px; padding: 0 8px; border-radius: 10px;
+    border: 2px solid var(--green); background: #fff; color: var(--green); font-weight: 700; font-size: 1.05rem;
+  }
+  .chip.sel { background: var(--green); color: #fff; }
+  .chip.sel.won { background: var(--rust); border-color: var(--rust); }
+  .chip.banned {
+    border-color: var(--red); color: var(--red); background: #fff;
+    text-decoration: line-through; opacity: .55;
+  }
+  .note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff; border-left: 6px solid var(--green); }
+  .note.warn { border-left-color: var(--red); }
+  .note strong { color: var(--red); }
+  .tally { font-weight: 700; color: var(--green); }
+  .tally.bad { color: var(--red); }
+  .hit { color: var(--green); font-weight: 700; }
+  .miss { color: var(--red); font-weight: 700; }
+
+  /* scoreboard */
+  .board-wrap { overflow-x: auto; border-radius: var(--radius); border: 2px solid var(--green); background: var(--paper); }
+  table { border-collapse: collapse; width: 100%; min-width: 420px; }
+  th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--pink-deep); }
+  thead th { background: var(--green); color: var(--paper); font-family: var(--display); font-weight: 600; position: sticky; top: 0; }
+  thead th:first-child, tbody th { text-align: left; }
+  tbody th { font-weight: 500; background: var(--paper); white-space: nowrap; }
+  .cell-score { font-weight: 700; font-size: 1.05rem; }
+  .cell-score.zero { color: var(--red); }
+  .cell-detail { display: block; font-size: .78rem; color: #5b6b62; }
+  .is-dealer { box-shadow: inset 0 -3px 0 var(--red); }
+  tfoot td, tfoot th { background: var(--pink-deep); border-top: 2px solid var(--green); font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: var(--green); }
+  tfoot th { text-align: left; }
+  td.leader { color: var(--rust); }
+  td.leader::before { content: "\2605 "; color: var(--red); }
+
+  .winner { text-align: center; padding: 22px 16px; background: var(--green); color: var(--paper); border-radius: var(--radius); margin-bottom: 16px; }
+  .winner h2 { color: var(--paper); font-size: 2rem; }
+  .winner p { margin: 6px 0 0; color: var(--pink); }
+
+  .foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 2rem; }
+    .player-row { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button { transition: background .12s; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Oh <span class="hell">Hell</span></h1>
+  <p class="sub">Scorekeeper</p>
+  <div id="app"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "ohhell-scorekeeper-v1";
+  var DECK = 52;
+  var app = document.getElementById("app");
+
+  function fresh() {
+    return {
+      phase: "setup",           // setup | bid | tricks | done
+      players: ["", "", ""],
+      maxCards: 17,
+      firstDealer: 0,
+      screw: true,              // dealer cannot make bids total the hand size
+      tricksAlways: false,      // award trick points even on a missed bid
+      rounds: [],               // {cards, dealer, bids[], won[]}
+      bids: [],
+      won: []
+    };
+  }
+
+  var S = load() || fresh();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- game logic ---------- */
+  function sequence() {
+    var a = [], i;
+    for (i = 1; i <= S.maxCards; i++) a.push(i);
+    for (i = S.maxCards - 1; i >= 1; i--) a.push(i);
+    return a;
+  }
+  function n() { return S.players.length; }
+  function roundIndex() { return S.rounds.length; }
+  function cardsNow() { return sequence()[roundIndex()]; }
+  function dealerOf(idx) { return (S.firstDealer + idx) % n(); }
+  function dealerNow() { return dealerOf(roundIndex()); }
+  // Bidding starts left of the dealer and the dealer bids last.
+  function bidOrder() {
+    var d = dealerNow(), o = [], i;
+    for (i = 1; i <= n(); i++) o.push((d + i) % n());
+    return o;
+  }
+  function points(bid, won) {
+    if (bid === won) return 5 + won;
+    return S.tricksAlways ? won : 0;
+  }
+  function totals() {
+    var t = S.players.map(function () { return 0; });
+    S.rounds.forEach(function (r) {
+      r.bids.forEach(function (b, i) { t[i] += points(b, r.won[i]); });
+    });
+    return t;
+  }
+  // The number the dealer is not allowed to bid, or null.
+  function bannedBid() {
+    if (!S.screw) return null;
+    var d = dealerNow(), cards = cardsNow(), sum = 0, i;
+    for (i = 0; i < n(); i++) {
+      if (i === d) continue;
+      if (S.bids[i] === null || S.bids[i] === undefined) return null;
+      sum += S.bids[i];
+    }
+    var f = cards - sum;
+    return (f >= 0 && f <= cards) ? f : null;
+  }
+  function sumOthersBids() {
+    var d = dealerNow(), sum = 0, i;
+    for (i = 0; i < n(); i++) if (i !== d && S.bids[i] != null) sum += S.bids[i];
+    return sum;
+  }
+  function nameOf(i) { return S.players[i]; }
+
+  /* ---------- rendering ---------- */
+  function render() {
+    var html = "";
+    if (S.phase === "setup") html = renderSetup();
+    else {
+      if (S.phase === "done") html += renderWinner();
+      else html += renderRound();
+      html += renderBoard();
+      html += renderFooter();
+    }
+    app.innerHTML = html;
+  }
+
+  function renderSetup() {
+    var max = Math.floor(DECK / S.players.length);
+    var rows = S.players.map(function (name, i) {
+      return '<div class="player-row">' +
+        '<input type="text" data-name="' + i + '" maxlength="20" placeholder="Player ' + (i + 1) + '" value="' + esc(name) + '" aria-label="Player ' + (i + 1) + ' name">' +
+        '<label class="deals"><input type="radio" name="dealer" data-dealer="' + i + '"' + (S.firstDealer === i ? " checked" : "") + '> deals first</label>' +
+        (S.players.length > 3 ? '<button class="quiet" data-act="remove" data-i="' + i + '" aria-label="Remove player ' + (i + 1) + '">Remove</button>' : "") +
+        '</div>';
+    }).join("");
+    return '<section class="panel">' +
+      '<h2>Who is playing?</h2>' +
+      '<p class="sub">List players in seat order, clockwise. Bidding starts to the left of the dealer.</p>' +
+      rows +
+      '<div class="row" style="margin-top:10px">' +
+        '<button data-act="add"' + (S.players.length >= 10 ? " disabled" : "") + '>Add player</button>' +
+      '</div>' +
+      '<hr style="border:0;border-top:2px dashed var(--green-soft);margin:18px 0">' +
+      '<div class="row"><label for="maxCards">Most cards dealt in a round</label>' +
+        '<input type="number" id="maxCards" min="1" max="' + max + '" value="' + Math.min(S.maxCards, max) + '" style="width:80px">' +
+        '<span class="next-dealer">Up to ' + max + ' with ' + S.players.length + ' players</span></div>' +
+      '<label class="opt"><input type="checkbox" id="screw"' + (S.screw ? " checked" : "") + '>' +
+        '<span>Screw the dealer<small>The dealer bids last and cannot make the bids add up to the number of cards.</small></span></label>' +
+      '<label class="opt"><input type="checkbox" id="tricksAlways"' + (S.tricksAlways ? " checked" : "") + '>' +
+        '<span>Score tricks on missed bids too<small>Off by default: a miss scores nothing. A hit scores 5 plus tricks won.</small></span></label>' +
+      '<div class="row" style="margin-top:14px"><button class="primary" data-act="start">Start game</button></div>' +
+      '</section>';
+  }
+
+  function roundHead() {
+    var idx = roundIndex(), total = sequence().length, d = dealerNow();
+    var nextD = idx + 1 < total ? nameOf(dealerOf(idx + 1)) : null;
+    return '<div class="round-head">' +
+      '<div><h2>Round ' + (idx + 1) + ' of ' + total + '</h2>' +
+      '<div>Dealer: <strong>' + esc(nameOf(d)) + '</strong><span class="dealer-chip">Dealer</span></div>' +
+      (nextD ? '<div class="next-dealer">Next round: ' + esc(nextD) + ' deals</div>' : '<div class="next-dealer">Last round</div>') +
+      '</div>' +
+      '<div class="cards-big">' + cardsNow() + ' <span>' + (cardsNow() === 1 ? "card each" : "cards each") + '</span></div>' +
+      '</div>';
+  }
+
+  function renderRound() {
+    if (S.phase === "bid") return renderBids();
+    return renderTricks();
+  }
+
+  function renderBids() {
+    var cards = cardsNow(), d = dealerNow(), banned = bannedBid();
+    var order = bidOrder();
+    var rows = order.map(function (p, pos) {
+      var chips = "";
+      for (var v = 0; v <= cards; v++) {
+        var isBanned = (p === d && banned === v);
+        var cls = "chip" + (S.bids[p] === v ? " sel" : "") + (isBanned ? " banned" : "");
+        chips += '<button class="' + cls + '" data-act="bid" data-p="' + p + '" data-v="' + v + '"' +
+          (isBanned ? ' disabled aria-label="' + v + ' is not allowed for the dealer"' : "") + '>' + v + '</button>';
+      }
+      return '<div class="pl"><div class="pl-name">' + (pos + 1) + '. ' + esc(nameOf(p)) +
+        (p === d ? '<span class="dealer-chip">Dealer, bids last</span>' : "") + '</div>' +
+        '<div class="chips">' + chips + '</div></div>';
+    }).join("");
+
+    var allOthers = order.slice(0, -1).every(function (p) { return S.bids[p] != null; });
+    var total = 0, allIn = true;
+    S.bids.forEach(function (b) { if (b == null) allIn = false; else total += b; });
+
+    var note = "";
+    if (S.screw) {
+      if (allOthers) {
+        if (banned !== null) {
+          note = '<div class="note warn"><strong>' + esc(nameOf(d)) + ' cannot bid ' + banned + '.</strong> The other bids add up to ' + sumOthersBids() + ', and a bid of ' + banned + ' would make the total match the ' + cards + ' ' + (cards === 1 ? "card" : "cards") + '.</div>';
+        } else {
+          note = '<div class="note">The other bids add up to ' + sumOthersBids() + ', so ' + esc(nameOf(d)) + ' can bid anything from 0 to ' + cards + '.</div>';
+        }
+      } else {
+        note = '<div class="note">' + esc(nameOf(d)) + ' bids last. Once everyone else has bid, the number they cannot say shows up here.</div>';
+      }
+    }
+
+    var mismatch = allIn ? (total > cards ? "over" : total < cards ? "under" : "even") : "";
+    return roundHead() +
+      '<section class="panel"><h3>Bids</h3>' + rows + note +
+      '<div class="row" style="margin-top:12px"><span class="tally">Total bid: ' + total + ' of ' + cards + '</span>' +
+      (mismatch ? '<span class="next-dealer">(' + (mismatch === "over" ? "overbid" : mismatch === "under" ? "underbid" : "bids match tricks") + ')</span>' : "") +
+      '<span class="grow"></span><button class="primary" data-act="lock"' + (allIn ? "" : " disabled") + '>Lock in bids</button></div>' +
+      '</section>';
+  }
+
+  function renderTricks() {
+    var cards = cardsNow(), d = dealerNow();
+    var rows = bidOrder().map(function (p) {
+      var chips = "";
+      for (var v = 0; v <= cards; v++) {
+        chips += '<button class="chip' + (S.won[p] === v ? " sel won" : "") + '" data-act="won" data-p="' + p + '" data-v="' + v + '">' + v + '</button>';
+      }
+      var status = "";
+      if (S.won[p] != null) {
+        status = S.won[p] === S.bids[p] ? ' <span class="hit">Made it</span>' : ' <span class="miss">Missed</span>';
+      }
+      return '<div class="pl"><div class="pl-name">' + esc(nameOf(p)) + ' (bid ' + S.bids[p] + ')' + status +
+        (p === d ? '<span class="dealer-chip">Dealer</span>' : "") + '</div><div class="chips">' + chips + '</div></div>';
+    }).join("");
+
+    var sum = 0, allIn = true;
+    S.won.forEach(function (w) { if (w == null) allIn = false; else sum += w; });
+    var ok = allIn && sum === cards;
+    return roundHead() +
+      '<section class="panel"><h3>Tricks won</h3>' + rows +
+      '<div class="row" style="margin-top:12px">' +
+      '<span class="tally' + (allIn && !ok ? " bad" : "") + '">Tricks entered: ' + sum + ' of ' + cards + '</span>' +
+      '<span class="grow"></span>' +
+      '<button data-act="editbids">Edit bids</button>' +
+      '<button class="primary" data-act="finish"' + (ok ? "" : " disabled") + '>Finish round</button></div>' +
+      (allIn && !ok ? '<div class="note warn">Tricks won must add up to ' + cards + '.</div>' : "") +
+      '</section>';
+  }
+
+  function renderBoard() {
+    var t = totals();
+    var best = Math.max.apply(null, t);
+    var head = '<tr><th scope="col">Round</th>' + S.players.map(function (p) {
+      return '<th scope="col">' + esc(p) + '</th>';
+    }).join("") + '</tr>';
+    var body = S.rounds.map(function (r, idx) {
+      return '<tr><th scope="row">' + (idx + 1) + ' &middot; ' + r.cards + (r.cards === 1 ? " card" : " cards") + '</th>' +
+        r.bids.map(function (b, i) {
+          var pts = points(b, r.won[i]);
+          return '<td' + (i === r.dealer ? ' class="is-dealer" title="Dealer"' : "") + '>' +
+            '<span class="cell-score' + (pts === 0 ? " zero" : "") + '">' + pts + '</span>' +
+            '<span class="cell-detail">bid ' + b + ', won ' + r.won[i] + '</span></td>';
+        }).join("") + '</tr>';
+    }).join("");
+    if (!S.rounds.length) {
+      body = '<tr><td colspan="' + (n() + 1) + '" style="padding:18px">Scores appear here after the first round.</td></tr>';
+    }
+    var foot = '<tr><th scope="row">Total</th>' + t.map(function (v) {
+      return '<td' + (S.rounds.length && v === best ? ' class="leader"' : "") + '>' + v + '</td>';
+    }).join("") + '</tr>';
+    return '<h2 style="margin:22px 0 10px">Scoreboard</h2>' +
+      '<div class="board-wrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+      '<p class="next-dealer" style="margin:8px 2px 0">A red line under a score marks that round\u2019s dealer.</p>';
+  }
+
+  function renderWinner() {
+    var t = totals(), best = Math.max.apply(null, t);
+    var names = S.players.filter(function (p, i) { return t[i] === best; });
+    return '<div class="winner"><h2>' + (names.length > 1 ? "Tie: " : "") + esc(names.join(" and ")) + ' ' + (names.length > 1 ? "win" : "wins") + '</h2>' +
+      '<p>' + best + ' points after ' + S.rounds.length + ' rounds</p></div>';
+  }
+
+  function renderFooter() {
+    return '<div class="foot">' +
+      '<button data-act="undo"' + (S.rounds.length ? "" : " disabled") + '>Undo last round</button>' +
+      '<button class="rust" data-act="new">New game</button></div>';
+  }
+
+  /* ---------- events ---------- */
+  function readSetupNames() {
+    var inputs = app.querySelectorAll("[data-name]");
+    Array.prototype.forEach.call(inputs, function (el) { S.players[+el.getAttribute("data-name")] = el.value; });
+  }
+
+  function emptyArr() { return S.players.map(function () { return null; }); }
+
+  app.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var act = el.getAttribute("data-act");
+    var p = +el.getAttribute("data-p"), v = +el.getAttribute("data-v");
+
+    if (act === "add") {
+      readSetupNames();
+      S.players.push("");
+      S.maxCards = Math.min(S.maxCards, Math.floor(DECK / S.players.length));
+    } else if (act === "remove") {
+      readSetupNames();
+      var i = +el.getAttribute("data-i");
+      S.players.splice(i, 1);
+      if (S.firstDealer >= S.players.length) S.firstDealer = 0;
+      else if (S.firstDealer > i) S.firstDealer--;
+    } else if (act === "start") {
+      readSetupNames();
+      S.players = S.players.map(function (name, i) { return name.trim() || ("Player " + (i + 1)); });
+      var mc = parseInt(document.getElementById("maxCards").value, 10);
+      var cap = Math.floor(DECK / S.players.length);
+      S.maxCards = Math.max(1, Math.min(isNaN(mc) ? cap : mc, cap));
+      S.screw = document.getElementById("screw").checked;
+      S.tricksAlways = document.getElementById("tricksAlways").checked;
+      S.rounds = [];
+      S.bids = emptyArr(); S.won = emptyArr();
+      S.phase = "bid";
+    } else if (act === "bid") {
+      S.bids[p] = v;
+      // If other bids changed and the dealer's bid is now banned, clear it.
+      var b = bannedBid();
+      if (b !== null && S.bids[dealerNow()] === b) S.bids[dealerNow()] = null;
+    } else if (act === "lock") {
+      S.phase = "tricks";
+    } else if (act === "editbids") {
+      S.phase = "bid";
+    } else if (act === "won") {
+      S.won[p] = v;
+    } else if (act === "finish") {
+      S.rounds.push({ cards: cardsNow(), dealer: dealerNow(), bids: S.bids.slice(), won: S.won.slice() });
+      S.bids = emptyArr(); S.won = emptyArr();
+      S.phase = S.rounds.length >= sequence().length ? "done" : "bid";
+    } else if (act === "undo") {
+      var last = S.rounds.pop();
+      S.bids = last.bids.slice(); S.won = last.won.slice();
+      S.phase = "tricks";
+    } else if (act === "new") {
+      if (!window.confirm("Start a new game? This clears the current scores.")) return;
+      S = fresh();
+    }
+    save(); render();
+  });
+
+  app.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.matches && t.matches("[data-dealer]")) {
+      S.firstDealer = +t.getAttribute("data-dealer");
+      save();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
