@@ -37,11 +37,12 @@
   h1 .hell { color: var(--red); }
   h2 { font-size: 1.5rem; font-weight: 600; }
   h3 { font-size: 1.15rem; font-weight: 600; }
-  .sub { color: var(--rust); font-weight: 500; margin: 4px 0 18px; }
+  .sub { color: var(--rust); font-family: var(--display); font-size: 1.1rem; font-weight: 500; margin: 4px 0 18px; }
 
   .panel {
     background: var(--paper);
     border: 2px solid var(--green);
+    border-top: 8px solid var(--rust);
     border-radius: var(--radius);
     padding: 16px;
     margin-bottom: 16px;
@@ -56,10 +57,10 @@
   button:hover:not(:disabled) { background: var(--pink-deep); }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
   button:disabled { opacity: .35; cursor: not-allowed; }
-  .primary { background: var(--green); color: var(--paper); }
-  .primary:hover:not(:disabled) { background: var(--green-soft); }
-  .rust { background: var(--rust); border-color: var(--rust); color: #fff; }
-  .rust:hover:not(:disabled) { background: #964016; }
+  .primary { background: var(--rust); border-color: var(--rust); color: #fff; }
+  .primary:hover:not(:disabled) { background: #964016; }
+  .rust { background: var(--green); border-color: var(--green); color: var(--paper); }
+  .rust:hover:not(:disabled) { background: var(--green-soft); }
   .quiet { border-color: transparent; background: transparent; text-decoration: underline; padding: 8px 6px; }
 
   input[type=text], input[type=number], select {
@@ -78,9 +79,13 @@
   .opt small { display: block; color: #5b6b62; }
 
   /* round header */
-  .round-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-  .cards-big { font-family: var(--display); font-weight: 800; font-size: 2.2rem; color: var(--rust); line-height: 1; }
-  .cards-big span { font-size: 1rem; font-weight: 600; color: var(--green); }
+  .round-head { background: var(--rust); border-radius: var(--radius); padding: 14px 16px; color: #fff; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cards-big { font-family: var(--display); font-weight: 800; font-size: 2.6rem; color: #fff; line-height: 1; }
+  .cards-big span { font-size: 1rem; font-weight: 600; color: var(--pink); }
+  .round-head h2 { color: #fff; }
+  .round-head .next-dealer { color: #fbe3d6; }
+  .chip.big { min-width: 64px; height: 56px; font-size: 1.4rem; }
+  .chip.sel.start { background: var(--rust); border-color: var(--rust); }
   .dealer-chip {
     display: inline-block; background: var(--red); color: #fff; font-weight: 700;
     border-radius: 999px; padding: 2px 10px; font-size: .85rem; margin-left: 6px; vertical-align: middle;
@@ -121,14 +126,14 @@
   .cell-score.zero { color: var(--red); }
   .cell-detail { display: block; font-size: .78rem; color: #5b6b62; }
   .is-dealer { box-shadow: inset 0 -3px 0 var(--red); }
-  tfoot td, tfoot th { background: var(--pink-deep); border-top: 2px solid var(--green); font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: var(--green); }
+  tfoot td, tfoot th { background: var(--rust); color: #fff; border-top: 2px solid var(--green); font-family: var(--display); font-weight: 800; font-size: 1.2rem; }
   tfoot th { text-align: left; }
-  td.leader { color: var(--rust); }
-  td.leader::before { content: "\2605 "; color: var(--red); }
+  td.leader::before { content: "\2605 "; color: #fff; }
+  tfoot td.leader { background: #8f3a15; }
 
-  .winner { text-align: center; padding: 22px 16px; background: var(--green); color: var(--paper); border-radius: var(--radius); margin-bottom: 16px; }
+  .winner { text-align: center; padding: 22px 16px; background: var(--rust); color: var(--paper); border-radius: var(--radius); margin-bottom: 16px; }
   .winner h2 { color: var(--paper); font-size: 2rem; }
-  .winner p { margin: 6px 0 0; color: var(--pink); }
+  .winner p { margin: 6px 0 0; color: #fbe3d6; }
 
   .foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
@@ -151,7 +156,7 @@
 <script>
 (function () {
   "use strict";
-  var KEY = "ohhell-scorekeeper-v1";
+  var KEY = "ohhell-scorekeeper-v2";
   var DECK = 52;
   var app = document.getElementById("app");
 
@@ -159,7 +164,7 @@
     return {
       phase: "setup",           // setup | bid | tricks | done
       players: ["", "", ""],
-      maxCards: 17,
+      maxCards: 7,
       firstDealer: 0,
       screw: true,              // dealer cannot make bids total the hand size
       tricksAlways: false,      // award trick points even on a missed bid
@@ -190,11 +195,19 @@
   /* ---------- game logic ---------- */
   function sequence() {
     var a = [], i;
-    for (i = 1; i <= S.maxCards; i++) a.push(i);
-    for (i = S.maxCards - 1; i >= 1; i--) a.push(i);
+    for (i = S.maxCards; i >= 1; i--) a.push(i);
+    for (i = 2; i <= S.maxCards; i++) a.push(i);
     return a;
   }
   function n() { return S.players.length; }
+  function startOptions() {
+    var cap = Math.floor(DECK / S.players.length);
+    return [3, 5, 7].filter(function (v) { return v <= cap; });
+  }
+  function clampStart() {
+    var opts = startOptions();
+    if (opts.indexOf(S.maxCards) === -1) S.maxCards = opts[opts.length - 1];
+  }
   function roundIndex() { return S.rounds.length; }
   function cardsNow() { return sequence()[roundIndex()]; }
   function dealerOf(idx) { return (S.firstDealer + idx) % n(); }
@@ -249,7 +262,7 @@
   }
 
   function renderSetup() {
-    var max = Math.floor(DECK / S.players.length);
+    clampStart();
     var rows = S.players.map(function (name, i) {
       return '<div class="player-row">' +
         '<input type="text" data-name="' + i + '" maxlength="20" placeholder="Player ' + (i + 1) + '" value="' + esc(name) + '" aria-label="Player ' + (i + 1) + ' name">' +
@@ -265,9 +278,12 @@
         '<button data-act="add"' + (S.players.length >= 10 ? " disabled" : "") + '>Add player</button>' +
       '</div>' +
       '<hr style="border:0;border-top:2px dashed var(--green-soft);margin:18px 0">' +
-      '<div class="row"><label for="maxCards">Most cards dealt in a round</label>' +
-        '<input type="number" id="maxCards" min="1" max="' + max + '" value="' + Math.min(S.maxCards, max) + '" style="width:80px">' +
-        '<span class="next-dealer">Up to ' + max + ' with ' + S.players.length + ' players</span></div>' +
+      '<h3>How many cards to start?</h3>' +
+      '<div class="chips" style="margin:10px 0 6px">' +
+        startOptions().map(function (v) {
+          return '<button class="chip big' + (S.maxCards === v ? ' sel start' : '') + '" data-act="startcards" data-v="' + v + '">' + v + '</button>';
+        }).join('') + '</div>' +
+      '<p class="next-dealer" style="margin:0 0 6px">Round 1 deals ' + S.maxCards + ' cards each, counts down to 1, then climbs back up to ' + S.maxCards + '. That is ' + (S.maxCards * 2 - 1) + ' rounds.</p>' +
       '<label class="opt"><input type="checkbox" id="screw"' + (S.screw ? " checked" : "") + '>' +
         '<span>Screw the dealer<small>The dealer bids last and cannot make the bids add up to the number of cards.</small></span></label>' +
       '<label class="opt"><input type="checkbox" id="tricksAlways"' + (S.tricksAlways ? " checked" : "") + '>' +
@@ -420,7 +436,10 @@
     if (act === "add") {
       readSetupNames();
       S.players.push("");
-      S.maxCards = Math.min(S.maxCards, Math.floor(DECK / S.players.length));
+      clampStart();
+    } else if (act === "startcards") {
+      readSetupNames();
+      S.maxCards = v;
     } else if (act === "remove") {
       readSetupNames();
       var i = +el.getAttribute("data-i");
@@ -430,9 +449,7 @@
     } else if (act === "start") {
       readSetupNames();
       S.players = S.players.map(function (name, i) { return name.trim() || ("Player " + (i + 1)); });
-      var mc = parseInt(document.getElementById("maxCards").value, 10);
-      var cap = Math.floor(DECK / S.players.length);
-      S.maxCards = Math.max(1, Math.min(isNaN(mc) ? cap : mc, cap));
+      clampStart();
       S.screw = document.getElementById("screw").checked;
       S.tricksAlways = document.getElementById("tricksAlways").checked;
       S.rounds = [];
